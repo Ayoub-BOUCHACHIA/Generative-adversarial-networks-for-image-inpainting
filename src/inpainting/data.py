@@ -79,13 +79,19 @@ def build_tf_dataset(
     def _load_and_mask(path: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor, tf.Tensor]:
         raw = tf.io.read_file(path)
         image = tf.io.decode_image(raw, channels=3, expand_animations=False)
-        image = tf.image.resize(image, [height, width], method=tf.image.ResizeMethod.BILINEAR)
+        image = tf.image.resize(
+            image, [height, width], method=tf.image.ResizeMethod.BILINEAR
+        )
         image = tf.cast(image, tf.float32) / 255.0
 
         mask_h = tf.random.uniform([], minval=min_h, maxval=max_h + 1, dtype=tf.int32)
         mask_w = tf.random.uniform([], minval=min_w, maxval=max_w + 1, dtype=tf.int32)
-        top = tf.random.uniform([], minval=0, maxval=height - mask_h + 1, dtype=tf.int32)
-        left = tf.random.uniform([], minval=0, maxval=width - mask_w + 1, dtype=tf.int32)
+        top = tf.random.uniform(
+            [], minval=0, maxval=height - mask_h + 1, dtype=tf.int32
+        )
+        left = tf.random.uniform(
+            [], minval=0, maxval=width - mask_w + 1, dtype=tf.int32
+        )
 
         in_y = tf.logical_and(y_coords >= top, y_coords < top + mask_h)
         in_x = tf.logical_and(x_coords >= left, x_coords < left + mask_w)
@@ -96,7 +102,9 @@ def build_tf_dataset(
 
     ds = tf.data.Dataset.from_tensor_slices(image_paths)
     if shuffle:
-        ds = ds.shuffle(buffer_size=min(len(image_paths), 10000), reshuffle_each_iteration=True)
+        ds = ds.shuffle(
+            buffer_size=min(len(image_paths), 10000), reshuffle_each_iteration=True
+        )
     ds = ds.map(_load_and_mask, num_parallel_calls=tf.data.AUTOTUNE)
     ds = ds.batch(config.batch_size, drop_remainder=True)
     ds = ds.prefetch(tf.data.AUTOTUNE)

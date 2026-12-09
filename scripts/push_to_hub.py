@@ -10,7 +10,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from inpainting.config import TrainingConfig
-from inpainting.data import apply_mask, generate_random_mask, list_image_paths, load_image
+from inpainting.data import (
+    apply_mask,
+    generate_random_mask,
+    list_image_paths,
+    load_image,
+)
 from inpainting.models import build_unet_generator
 
 
@@ -74,7 +79,11 @@ def generate_sample_grid(
     masks = np.stack(
         [
             generate_random_mask(
-                image_size, image_size, config.mask_min_ratio, config.mask_max_ratio, rng
+                image_size,
+                image_size,
+                config.mask_min_ratio,
+                config.mask_max_ratio,
+                rng,
             )
             for _ in paths
         ],
@@ -184,7 +193,9 @@ def main() -> None:
         )
 
         api = HfApi()
-        api.create_repo(repo_id=args.repo_id, repo_type="model", private=args.private, exist_ok=True)
+        api.create_repo(
+            repo_id=args.repo_id, repo_type="model", private=args.private, exist_ok=True
+        )
         api.upload_folder(
             folder_path=str(staging),
             repo_id=args.repo_id,

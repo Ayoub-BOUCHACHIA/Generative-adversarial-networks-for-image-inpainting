@@ -12,13 +12,31 @@ from .models import InpaintingGAN
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Train the GAN image inpainting model.")
-    parser.add_argument("--train-dir", type=str, default="data/train", help="Path to training images.")
-    parser.add_argument("--test-dir", type=str, default="data/test", help="Path to validation images.")
-    parser.add_argument("--checkpoint-dir", type=str, default="checkpoints", help="Checkpoint output directory.")
-    parser.add_argument("--epochs", type=int, default=10, help="Number of training epochs.")
+    parser = argparse.ArgumentParser(
+        description="Train the GAN image inpainting model."
+    )
+    parser.add_argument(
+        "--train-dir", type=str, default="data/train", help="Path to training images."
+    )
+    parser.add_argument(
+        "--test-dir", type=str, default="data/test", help="Path to validation images."
+    )
+    parser.add_argument(
+        "--checkpoint-dir",
+        type=str,
+        default="checkpoints",
+        help="Checkpoint output directory.",
+    )
+    parser.add_argument(
+        "--epochs", type=int, default=10, help="Number of training epochs."
+    )
     parser.add_argument("--batch-size", type=int, default=64, help="Batch size.")
-    parser.add_argument("--image-size", type=int, default=128, help="Square image resolution (power of 2).")
+    parser.add_argument(
+        "--image-size",
+        type=int,
+        default=128,
+        help="Square image resolution (power of 2).",
+    )
     parser.add_argument("--lr", type=float, default=2e-4, help="Adam learning rate.")
     parser.add_argument(
         "--max-samples",
@@ -31,7 +49,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Enable mixed_float16 precision for faster GPU training.",
     )
-    parser.add_argument("--resume", action="store_true", help="Resume from existing weights in checkpoint-dir.")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from existing weights in checkpoint-dir.",
+    )
     return parser.parse_args()
 
 
@@ -42,7 +64,9 @@ def train(config: TrainingConfig, resume: bool = False, max_samples: int = 0) ->
 
     model = InpaintingGAN(config)
 
-    if resume and os.path.exists(os.path.join(config.checkpoint_dir, "generator.weights.h5")):
+    if resume and os.path.exists(
+        os.path.join(config.checkpoint_dir, "generator.weights.h5")
+    ):
         model.load_weights(config.checkpoint_dir)
         print(f"Resumed weights from {config.checkpoint_dir}")
 
