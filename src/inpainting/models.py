@@ -111,7 +111,11 @@ class InpaintingGAN:
             d_loss = 0.5 * (d_loss_real + d_loss_fake)
 
             g_adv_loss = self.bce(tf.ones_like(fake_logits), fake_logits)
-            g_l1_loss = tf.reduce_mean(tf.abs(real_images - fake_images))
+            mask_f32 = tf.cast(masks, tf.float32)
+            channels = tf.cast(tf.shape(real_images)[-1], tf.float32)
+            g_l1_loss = tf.reduce_sum(tf.abs(real_images - fake_images) * mask_f32) / (
+                tf.reduce_sum(mask_f32) * channels + 1e-6
+            )
             g_total_loss = (
                 self.config.l1_weight * g_l1_loss + self.config.adv_weight * g_adv_loss
             )

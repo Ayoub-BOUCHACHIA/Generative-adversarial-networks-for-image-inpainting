@@ -20,7 +20,7 @@ class TrainingConfig:
     beta_1: float = 0.5
     beta_2: float = 0.999
 
-    l1_weight: float = 100.0
+    l1_weight: float = 10.0
     adv_weight: float = 1.0
 
     mask_min_ratio: float = 0.16
