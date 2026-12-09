@@ -1,0 +1,106 @@
+name: Continuous Training
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label (self-hosted for GPU, ubuntu-latest for CPU dry-run)"
+        required: true
+        default: "self-hosted"
+        type: choice
+        options:
+          - self-hosted
+          - ubuntu-latest
+      epochs:
+        description: "Number of training epochs"
+        required: true
+        default: "10"
+        type: string
+      batch_size:
+        description: "Batch size"
+        required: true
+        default: "64"
+        type: string
+      max_samples:
+        description: "Max training images per epoch (0 = all)"
+        required: true
+        default: "20000"
+        type: string
+      min_psnr:
+        description: "Minimum PSNR quality gate before publishing"
+        required: true
+        default: "22.0"
+        type: string
+      hf_repo_id:
+        description: "Hugging Face repo ID (e.g. aybch/gan-image-inpainting-celeba)"
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  train-evaluate-publish:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: inputs.runner == 'ubuntu-latest'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install huggingface_hub
+
+      - name: Download dataset if missing
+        run: |
+          if [ ! -d "data/train" ] || [ -z "$(ls -A data/train 2>/dev/null)" ]; then
+            python scripts/download_dataset.py
+          fi
+
+      - name: Train model
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m inpainting.train \
+            --train-dir data/train \
+            --test-dir data/test \
+            --checkpoint-dir checkpoints \
+            --epochs "${{ inputs.epochs }}" \
+            --batch-size "${{ inputs.batch_size }}" \
+            --max-samples "${{ inputs.max_samples }}" \
+            --image-size 128
+
+      - name: Evaluate model (PSNR / SSIM quality gate)
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m inpainting.evaluate \
+            --test-dir data/test \
+            --checkpoint-dir checkpoints \
+            --image-size 128 \
+            --max-samples 500 \
+            --min-psnr "${{ inputs.min_psnr }}" \
+            --output-json metrics.json
+
+      - name: Upload evaluation metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-metrics
+          path: metrics.json
+
+      - name: Publish model to Hugging Face Hub
+        if: inputs.hf_repo_id != '' && secrets.HF_TOKEN != ''
+        env:
+          PYTHONPATH: src
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python scripts/push_to_hub.py \
+            --repo-id "${{ inputs.hf_repo_id }}" \
+            --checkpoint-dir checkpoints \
+            --test-dir data/test \
+            --image-size 128
