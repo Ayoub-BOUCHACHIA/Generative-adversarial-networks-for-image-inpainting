@@ -179,8 +179,9 @@ class GAN:
         if self.DM:
             return self.DM
         optimizer = Adam(learning_rate=self.learning_rate, beta_1=self.beta_1, beta_2=self.beta_2)
-        self.DM = Sequential()
-        self.DM.add(self.discriminator())
+        d = self.discriminator()
+        d.trainable = True
+        self.DM = Sequential([d])
         self.DM.compile(loss='binary_crossentropy', optimizer=optimizer, metrics=['accuracy'])
         return self.DM
 
@@ -188,8 +189,7 @@ class GAN:
         if self.GM:
             return self.GM
         optimizer = Adam(learning_rate=self.learning_rate, beta_1=self.beta_1, beta_2=self.beta_2)
-        self.GM = Sequential()
-        self.GM.add(self.generator())
+        self.GM = Sequential([self.generator()])
         self.GM.compile(loss='mse', optimizer=optimizer, metrics=['accuracy'])
         return self.GM
 
@@ -197,9 +197,9 @@ class GAN:
         if self.AM:
             return self.AM
         optimizer = Adam(learning_rate=self.learning_rate, beta_1=self.beta_1, beta_2=self.beta_2)
-        self.AM = Sequential()
-        self.AM.add(self.generator())
-        self.AM.add(self.discriminator())
+        d = self.discriminator()
+        d.trainable = False
+        self.AM = Sequential([self.generator(), d])
         self.AM.compile(loss='binary_crossentropy', optimizer=optimizer, metrics=['accuracy'])
         return self.AM
 
@@ -267,24 +267,9 @@ class GANInpaintingModel:
     
     #save models
     def save_models(self):
-        self.generator.save(
-          self.save_path+'generator_model', 
-          overwrite=True, 
-          include_optimizer=True, 
-          save_format='tf'
-        )
-        self.discriminator.save(
-          self.save_path+'discriminator_model', 
-          overwrite=True, 
-          include_optimizer=True, 
-          save_format='tf'
-        )
-        self.adversarial.save(
-          self.save_path+'adversarial_model', 
-          overwrite=True, 
-          include_optimizer=True, 
-          save_format='tf'
-        )
+        os.makedirs(self.save_path, exist_ok=True)
+        self.GAN.G.save_weights(os.path.join(self.save_path, 'generator.weights.h5'))
+        self.GAN.D.save_weights(os.path.join(self.save_path, 'discriminator.weights.h5'))
       
 
     
@@ -328,9 +313,8 @@ class GANInpaintingModel:
 
     #load models
     def load_models(self):
-      self.generator = load_model(self.save_path+'generator_model')
-      self.discriminator = load_model(self.save_path+'discriminator_model')
-      self.adversarial = load_model(self.save_path+'adversarial_model')
+      self.GAN.G.load_weights(os.path.join(self.save_path, 'generator.weights.h5'))
+      self.GAN.D.load_weights(os.path.join(self.save_path, 'discriminator.weights.h5'))
 
 
     def train(self, iterations=5, epochs=50, batch_size=256, save_interval=0, start_epoch=1, batch_offset=0):
