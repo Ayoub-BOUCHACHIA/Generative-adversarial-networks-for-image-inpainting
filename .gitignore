@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data and model artifacts
+data/
+checkpoints/
+*.h5
+*.keras
+*.zip
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/

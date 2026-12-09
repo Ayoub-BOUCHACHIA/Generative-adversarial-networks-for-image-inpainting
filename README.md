@@ -1,50 +1,63 @@
-# Project and Motivation
+# Generative Adversarial Networks for Image Inpainting
 
-the project is an implimentation of an image in painting (image completion.) using deep learning and generative antagonist networks GAN, to reconstruct the missing parts in an image.
+Image inpainting (image completion) using a U-Net generator and a PatchGAN discriminator trained with a combined L1 reconstruction and adversarial loss on the CelebA dataset.
 
-This project has the potential to gain prominence in image processing where we may need to reconstruct damaged defect parts.
+## Architecture Overview
 
-The motivation behind this project is the use of deep learning algorithms (GAN Generative Antagonist Network) to reproduce complete images from blurry or incomplete images.
+- **Generator (`build_unet_generator`)**: Encoder-decoder U-Net with skip connections and bilinear `UpSampling2D + Conv2D` blocks to avoid checkerboard artifacts. Takes a 4-channel input (masked RGB image + binary mask) and composites the prediction with the original known pixels so unmasked regions remain intact.
+- **Discriminator (`build_patchgan_discriminator`)**: PatchGAN discriminator producing a spatial realism map, trained with `BinaryCrossentropy(from_logits=True)`.
+- **Optimization**: Synchronized `GradientTape` training step using `Adam(lr=2e-4, beta_1=0.5)` and weighted `L1 + adversarial` generator loss.
 
-# DataSet used
+## Project Structure
 
-CelebFaces Attributes Dataset (CelebA): This is a facial feature dataset with 202,599 facial images.
+```text
+.
+├── src/
+│   └── inpainting/
+│       ├── __init__.py
+│       ├── config.py        # TrainingConfig dataclass
+│       ├── data.py          # Dataset loading, shuffling, and random mask generation
+│       ├── models.py        # U-Net generator, PatchGAN discriminator, InpaintingGAN
+│       └── train.py         # CLI training entry point
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
 
-The images in this dataset cover a wide variety of poses, a mix of backgrounds, and contain 10,177 identities.
-
-http://mmlab.ie.cuhk.edu.hk/projects/CelebA.html
-
-![Uploading image.png…]()
-
-
-# Data preprocessing
-
-1. Process images of dimensions 218 * 178.
-2. Represent the image as a three dimensional matrix of size (218, 178, 3).
-3. Normalize the data, to be a distribution between [0,1].
-4. Partition the dataset into 162,079 images for training and 40,520 images for testing.
-5. Generates incomplete images with the associated binary mask during training.
-
-# Kiras API
-
-Kiras is a Python library for dealing with word pluralization.
-
-## Installation
-
-Use the package manager [pip](https://pip.pypa.io/en/stable/) to install foobar.
+## Setup
 
 ```bash
-pip install Keras
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Dataset
+
+Download the [CelebA](http://mmlab.ie.cuhk.edu.hk/projects/CelebA.html) aligned faces dataset and organize it as:
+
+```text
+data/
+├── train/
+└── test/
 ```
 
 ## Usage
 
-```python
-import foobar
+Train the model from the repository root:
 
-foobar.pluralize('word') # returns 'words'
-foobar.pluralize('goose') # returns 'geese'
-foobar.singularize('phenomena') # returns 'phenomenon'
+```bash
+PYTHONPATH=src python -m inpainting.train \
+  --train-dir data/train \
+  --test-dir data/test \
+  --checkpoint-dir checkpoints \
+  --epochs 50 \
+  --batch-size 64 \
+  --image-size 128
 ```
 
-![Generator](https://user-images.githubusercontent.com/43878887/113905210-d1901200-97ca-11eb-88e1-9ddc72facaf9.jpg)
+To resume training from saved weights:
+
+```bash
+PYTHONPATH=src python -m inpainting.train --resume
+```
