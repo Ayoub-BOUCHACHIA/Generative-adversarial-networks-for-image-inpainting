@@ -10,7 +10,9 @@ from .config import TrainingConfig
 
 
 def _encoder_block(x: tf.Tensor, filters: int, use_bn: bool = True) -> tf.Tensor:
-    x = layers.Conv2D(filters, kernel_size=4, strides=2, padding="same", use_bias=not use_bn)(x)
+    x = layers.Conv2D(
+        filters, kernel_size=4, strides=2, padding="same", use_bias=not use_bn
+    )(x)
     if use_bn:
         x = layers.BatchNormalization()(x)
     return layers.LeakyReLU(negative_slope=0.2)(x)
@@ -20,7 +22,9 @@ def _decoder_block(
     x: tf.Tensor, skip: tf.Tensor, filters: int, dropout_rate: float = 0.0
 ) -> tf.Tensor:
     x = layers.UpSampling2D(size=(2, 2), interpolation="bilinear")(x)
-    x = layers.Conv2D(filters, kernel_size=3, strides=1, padding="same", use_bias=False)(x)
+    x = layers.Conv2D(
+        filters, kernel_size=3, strides=1, padding="same", use_bias=False
+    )(x)
     x = layers.BatchNormalization()(x)
     x = layers.ReLU()(x)
     if dropout_rate > 0.0:
@@ -54,7 +58,9 @@ def build_unet_generator(image_shape: tuple[int, int, int]) -> keras.Model:
     masked_f32 = keras.ops.cast(masked_img, "float32")
     mask_f32 = keras.ops.cast(mask, "float32")
     completed = masked_f32 * (1.0 - mask_f32) + raw_pred * mask_f32
-    return keras.Model(inputs=[masked_img, mask], outputs=completed, name="unet_generator")
+    return keras.Model(
+        inputs=[masked_img, mask], outputs=completed, name="unet_generator"
+    )
 
 
 def build_patchgan_discriminator(image_shape: tuple[int, int, int]) -> keras.Model:
@@ -68,8 +74,12 @@ def build_patchgan_discriminator(image_shape: tuple[int, int, int]) -> keras.Mod
     x = layers.BatchNormalization()(x)
     x = layers.LeakyReLU(negative_slope=0.2)(x)
 
-    patch_logits = layers.Conv2D(1, kernel_size=4, strides=1, padding="same", dtype="float32")(x)
-    return keras.Model(inputs=img_input, outputs=patch_logits, name="patchgan_discriminator")
+    patch_logits = layers.Conv2D(
+        1, kernel_size=4, strides=1, padding="same", dtype="float32"
+    )(x)
+    return keras.Model(
+        inputs=img_input, outputs=patch_logits, name="patchgan_discriminator"
+    )
 
 
 class InpaintingGAN:
@@ -121,10 +131,14 @@ class InpaintingGAN:
             )
 
         d_grads = d_tape.gradient(d_loss, self.discriminator.trainable_variables)
-        self.d_optimizer.apply_gradients(zip(d_grads, self.discriminator.trainable_variables))
+        self.d_optimizer.apply_gradients(
+            zip(d_grads, self.discriminator.trainable_variables)
+        )
 
         g_grads = g_tape.gradient(g_total_loss, self.generator.trainable_variables)
-        self.g_optimizer.apply_gradients(zip(g_grads, self.generator.trainable_variables))
+        self.g_optimizer.apply_gradients(
+            zip(g_grads, self.generator.trainable_variables)
+        )
 
         return {
             "d_loss": d_loss,
@@ -138,10 +152,14 @@ class InpaintingGAN:
         target_dir = checkpoint_dir or self.config.checkpoint_dir
         os.makedirs(target_dir, exist_ok=True)
         self.generator.save_weights(os.path.join(target_dir, "generator.weights.h5"))
-        self.discriminator.save_weights(os.path.join(target_dir, "discriminator.weights.h5"))
+        self.discriminator.save_weights(
+            os.path.join(target_dir, "discriminator.weights.h5")
+        )
 
     def load_weights(self, checkpoint_dir: str | None = None) -> None:
         """Load generator and discriminator weights from disk."""
         target_dir = checkpoint_dir or self.config.checkpoint_dir
         self.generator.load_weights(os.path.join(target_dir, "generator.weights.h5"))
-        self.discriminator.load_weights(os.path.join(target_dir, "discriminator.weights.h5"))
+        self.discriminator.load_weights(
+            os.path.join(target_dir, "discriminator.weights.h5")
+        )
