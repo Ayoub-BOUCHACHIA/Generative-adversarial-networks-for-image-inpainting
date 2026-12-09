@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build-and-deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -24,13 +24,128 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Convert docs/*.md to HTML
+        run: |
+          pip install markdown
+          python - <<'EOF'
+          from pathlib import Path
+          import markdown
+
+          docs_dir = Path("docs")
+          out_dir = Path("_site")
+          out_dir.mkdir(exist_ok=True)
+
+          md_files = sorted(docs_dir.rglob("*.md"))
+          if not md_files:
+              raise SystemExit("No Markdown files found in docs/")
+
+          pages = []
+          for md_path in md_files:
+              rel = md_path.relative_to(docs_dir)
+              if rel.name.lower() in {"readme.md", "index.md"} and rel.parent == Path("."):
+                  html_rel = Path("index.html")
+                  label = "Home"
+              else:
+                  html_rel = rel.with_suffix(".html")
+                  label = rel.stem.replace("_", " ").replace("-", " ").title()
+              pages.append((md_path, html_rel, label))
+
+          nav_links = " ".join(
+              f'<a href="{html_rel.as_posix()}">{label}</a>'
+              for _, html_rel, label in pages
+          )
+
+          for md_path, html_rel, label in pages:
+              md_text = md_path.read_text(encoding="utf-8")
+              body_html = markdown.markdown(
+                  md_text,
+                  extensions=["fenced_code", "tables", "toc"],
+              )
+              html = f"""<!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>{label} - GAN Image Inpainting</title>
+            <style>
+              :root {{
+                --bg: #0d1117;
+                --surface: #161b22;
+                --border: #30363d;
+                --text: #e6edf3;
+                --accent: #58a6ff;
+              }}
+              body {{
+                margin: 0;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                line-height: 1.65;
+              }}
+              nav {{
+                background: var(--surface);
+                border-bottom: 1px solid var(--border);
+                padding: 14px 24px;
+                display: flex;
+                gap: 18px;
+              }}
+              nav a {{ color: var(--accent); text-decoration: none; font-weight: 500; }}
+              nav a:hover {{ text-decoration: underline; }}
+              main {{
+                max-width: 900px;
+                margin: 0 auto;
+                padding: 40px 24px 72px;
+              }}
+              h1, h2, h3 {{
+                border-bottom: 1px solid var(--border);
+                padding-bottom: 6px;
+              }}
+              a {{ color: var(--accent); text-decoration: none; }}
+              a:hover {{ text-decoration: underline; }}
+              pre {{
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 16px;
+                overflow-x: auto;
+              }}
+              code {{
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-size: 0.9em;
+              }}
+              p code, li code {{
+                background: var(--surface);
+                padding: 2px 6px;
+                border-radius: 4px;
+              }}
+              img {{ max-width: 100%; border-radius: 6px; }}
+            </style>
+          </head>
+          <body>
+            <nav>{nav_links}</nav>
+            <main>{body_html}</main>
+          </body>
+          </html>
+          """
+              target = out_dir / html_rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_text(html, encoding="utf-8")
+          EOF
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
