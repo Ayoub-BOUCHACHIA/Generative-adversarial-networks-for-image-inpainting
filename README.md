@@ -34,7 +34,13 @@ pip install -r requirements.txt
 
 ## Dataset
 
-Download the [CelebA](http://mmlab.ie.cuhk.edu.hk/projects/CelebA.html) aligned faces dataset and organize it as:
+Download and split the [CelebA](http://mmlab.ie.cuhk.edu.hk/projects/CelebA.html) dataset into `data/train/` (80%) and `data/test/` (20%) in one command (uses `kagglehub`, no API key required for public datasets):
+
+```bash
+python scripts/download_dataset.py
+```
+
+Resulting layout:
 
 ```text
 data/
