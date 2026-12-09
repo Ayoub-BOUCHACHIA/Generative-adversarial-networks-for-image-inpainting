@@ -2,6 +2,8 @@
 
 The inpainting system is implemented in `src/inpainting/models.py` using TensorFlow / Keras 3.
 
+![U-Net Generator and PatchGAN Discriminator Architecture](assets/architecture.jpg)
+
 ## 1. U-Net Generator (`build_unet_generator`)
 
 The generator takes two inputs:
