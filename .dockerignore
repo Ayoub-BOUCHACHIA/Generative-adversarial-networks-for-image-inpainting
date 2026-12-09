@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.pyc
+data/
+checkpoints/
+GAN/
+*.ipynb
+*.h5
+*.keras
+.DS_Store
