@@ -1,7 +1,6 @@
 """U-Net generator, PatchGAN discriminator, and combined InpaintingGAN model."""
 
 import os
-from typing import Dict, Tuple
 
 import tensorflow as tf
 from tensorflow import keras
@@ -29,7 +28,7 @@ def _decoder_block(
     return layers.Concatenate()([x, skip])
 
 
-def build_unet_generator(image_shape: Tuple[int, int, int]) -> keras.Model:
+def build_unet_generator(image_shape: tuple[int, int, int]) -> keras.Model:
     """Build a U-Net generator taking (masked_image, mask) and outputting a completed image."""
     masked_img = layers.Input(shape=image_shape, name="masked_image")
     mask = layers.Input(shape=(image_shape[0], image_shape[1], 1), name="mask")
@@ -58,7 +57,7 @@ def build_unet_generator(image_shape: Tuple[int, int, int]) -> keras.Model:
     return keras.Model(inputs=[masked_img, mask], outputs=completed, name="unet_generator")
 
 
-def build_patchgan_discriminator(image_shape: Tuple[int, int, int]) -> keras.Model:
+def build_patchgan_discriminator(image_shape: tuple[int, int, int]) -> keras.Model:
     """Build a PatchGAN discriminator outputting a spatial realism map."""
     img_input = layers.Input(shape=image_shape, name="image")
 
@@ -99,7 +98,7 @@ class InpaintingGAN:
         masked_images: tf.Tensor,
         masks: tf.Tensor,
         real_images: tf.Tensor,
-    ) -> Dict[str, tf.Tensor]:
+    ) -> dict[str, tf.Tensor]:
         """Run one synchronized discriminator and generator update."""
         with tf.GradientTape() as g_tape, tf.GradientTape() as d_tape:
             fake_images = self.generator([masked_images, masks], training=True)

@@ -3,4 +3,4 @@
 from .config import TrainingConfig
 from .models import InpaintingGAN
 
-__all__ = ["TrainingConfig", "InpaintingGAN"]
+__all__ = ["InpaintingGAN", "TrainingConfig"]

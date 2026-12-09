@@ -1,7 +1,7 @@
 """Dataset loading and random mask generation utilities."""
 
 import os
-from typing import Iterator, List, Tuple
+from collections.abc import Iterator
 
 import numpy as np
 import tensorflow as tf
@@ -12,7 +12,7 @@ from .config import TrainingConfig
 VALID_EXTENSIONS = (".jpg", ".jpeg", ".png")
 
 
-def list_image_paths(directory: str) -> List[str]:
+def list_image_paths(directory: str) -> list[str]:
     """Return sorted list of image file paths in a directory."""
     if not os.path.isdir(directory):
         raise FileNotFoundError(f"Dataset directory not found: {directory}")
@@ -27,7 +27,7 @@ def list_image_paths(directory: str) -> List[str]:
     return paths
 
 
-def load_image(path: str, image_size: Tuple[int, int]) -> np.ndarray:
+def load_image(path: str, image_size: tuple[int, int]) -> np.ndarray:
     """Load an RGB image, resize it, and normalize pixels to [0, 1]."""
     with Image.open(path) as img:
         img = img.convert("RGB").resize((image_size[1], image_size[0]), Image.BILINEAR)
@@ -62,7 +62,7 @@ def apply_mask(image: np.ndarray, mask: np.ndarray) -> np.ndarray:
 
 
 def build_tf_dataset(
-    image_paths: List[str],
+    image_paths: list[str],
     config: TrainingConfig,
     shuffle: bool = True,
 ) -> tf.data.Dataset:
@@ -76,7 +76,7 @@ def build_tf_dataset(
     y_coords = tf.range(height)[:, tf.newaxis]
     x_coords = tf.range(width)[tf.newaxis, :]
 
-    def _load_and_mask(path: tf.Tensor) -> Tuple[tf.Tensor, tf.Tensor, tf.Tensor]:
+    def _load_and_mask(path: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor, tf.Tensor]:
         raw = tf.io.read_file(path)
         image = tf.io.decode_image(raw, channels=3, expand_animations=False)
         image = tf.image.resize(image, [height, width], method=tf.image.ResizeMethod.BILINEAR)
@@ -104,11 +104,11 @@ def build_tf_dataset(
 
 
 def batch_generator(
-    image_paths: List[str],
+    image_paths: list[str],
     config: TrainingConfig,
     shuffle: bool = True,
     rng: np.random.Generator | None = None,
-) -> Iterator[Tuple[np.ndarray, np.ndarray, np.ndarray]]:
+) -> Iterator[tuple[np.ndarray, np.ndarray, np.ndarray]]:
     """Yield (masked_images, masks, real_images) batches using NumPy/PIL."""
     if rng is None:
         rng = np.random.default_rng(config.seed)
