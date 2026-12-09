@@ -1,7 +1,6 @@
 """Configuration dataclasses for training and inference."""
 
 from dataclasses import dataclass
-from typing import Tuple
 
 
 @dataclass
@@ -12,7 +11,7 @@ class TrainingConfig:
     test_dir: str = "data/test"
     checkpoint_dir: str = "checkpoints"
 
-    image_size: Tuple[int, int] = (128, 128)
+    image_size: tuple[int, int] = (128, 128)
     channels: int = 3
 
     batch_size: int = 64
@@ -30,5 +29,5 @@ class TrainingConfig:
     seed: int = 42
 
     @property
-    def image_shape(self) -> Tuple[int, int, int]:
+    def image_shape(self) -> tuple[int, int, int]:
         return (self.image_size[0], self.image_size[1], self.channels)

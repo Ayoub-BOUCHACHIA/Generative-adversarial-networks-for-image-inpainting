@@ -67,3 +67,19 @@ To resume training from saved weights:
 ```bash
 PYTHONPATH=src python -m inpainting.train --resume
 ```
+
+## Development
+
+Install development tools (`pytest`, `ruff`, `pre-commit`) and enable git hooks:
+
+```bash
+pip install -r requirements-dev.txt
+pre-commit install
+```
+
+Run linting and unit tests locally:
+
+```bash
+ruff check src scripts tests
+PYTHONPATH=src pytest -v
+```
