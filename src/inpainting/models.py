@@ -52,8 +52,8 @@ def build_unet_generator(image_shape: Tuple[int, int, int]) -> keras.Model:
     raw_pred = layers.Activation("sigmoid", dtype="float32")(out)
 
     # Preserve known pixels outside the mask verbatim.
-    masked_f32 = tf.cast(masked_img, tf.float32)
-    mask_f32 = tf.cast(mask, tf.float32)
+    masked_f32 = keras.ops.cast(masked_img, "float32")
+    mask_f32 = keras.ops.cast(mask, "float32")
     completed = masked_f32 * (1.0 - mask_f32) + raw_pred * mask_f32
     return keras.Model(inputs=[masked_img, mask], outputs=completed, name="unet_generator")
 
