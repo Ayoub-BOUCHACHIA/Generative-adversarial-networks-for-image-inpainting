@@ -14,7 +14,7 @@ def _encoder_block(x: tf.Tensor, filters: int, use_bn: bool = True) -> tf.Tensor
     x = layers.Conv2D(filters, kernel_size=4, strides=2, padding="same", use_bias=not use_bn)(x)
     if use_bn:
         x = layers.BatchNormalization()(x)
-    return layers.LeakyReLU(alpha=0.2)(x)
+    return layers.LeakyReLU(negative_slope=0.2)(x)
 
 
 def _decoder_block(
@@ -49,10 +49,12 @@ def build_unet_generator(image_shape: Tuple[int, int, int]) -> keras.Model:
 
     out = layers.UpSampling2D(size=(2, 2), interpolation="bilinear")(d1)
     out = layers.Conv2D(image_shape[2], kernel_size=3, strides=1, padding="same")(out)
-    raw_pred = layers.Activation("sigmoid")(out)
+    raw_pred = layers.Activation("sigmoid", dtype="float32")(out)
 
     # Preserve known pixels outside the mask verbatim.
-    completed = masked_img * (1.0 - mask) + raw_pred * mask
+    masked_f32 = keras.ops.cast(masked_img, "float32")
+    mask_f32 = keras.ops.cast(mask, "float32")
+    completed = masked_f32 * (1.0 - mask_f32) + raw_pred * mask_f32
     return keras.Model(inputs=[masked_img, mask], outputs=completed, name="unet_generator")
 
 
@@ -65,9 +67,9 @@ def build_patchgan_discriminator(image_shape: Tuple[int, int, int]) -> keras.Mod
     x = _encoder_block(x, 256)
     x = layers.Conv2D(512, kernel_size=4, strides=1, padding="same", use_bias=False)(x)
     x = layers.BatchNormalization()(x)
-    x = layers.LeakyReLU(alpha=0.2)(x)
+    x = layers.LeakyReLU(negative_slope=0.2)(x)
 
-    patch_logits = layers.Conv2D(1, kernel_size=4, strides=1, padding="same")(x)
+    patch_logits = layers.Conv2D(1, kernel_size=4, strides=1, padding="same", dtype="float32")(x)
     return keras.Model(inputs=img_input, outputs=patch_logits, name="patchgan_discriminator")
 
 
